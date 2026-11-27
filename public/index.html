@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>so over / so back</title>
+  <meta name="description" content="Today's mood, on a gauge. One vote a day.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2312100e' stroke='%23efe6d6' stroke-width='2'/%3E%3Cpath d='M6 20 A10 10 0 0 1 26 20' fill='none' stroke='%23c4452d' stroke-width='2'/%3E%3Cpath d='M16 20 L16 9' stroke='%23efe6d6' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #12100e;
+      --ink: #efe6d6;
+      --muted: #8a8073;
+      --line: #2a2622;
+      --over: #c4452d;
+      --back: #3d9b5c;
+      --face: #1a1714;
+      --needle: #f4ead8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.4 "Segoe UI", system-ui, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: 48px 20px 64px;
+    }
+
+    main {
+      width: min(440px, 100%);
+    }
+
+    h1 {
+      margin: 0;
+      font: 600 1.65rem/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .lede {
+      margin: 8px 0 0;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .dial {
+      margin: 28px 0 0;
+    }
+
+    .dial svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .needle {
+      transform-box: view-box;
+      transform-origin: 100px 108px;
+      transform: rotate(0deg);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .needle { transition: none; }
+    }
+
+    .readout {
+      margin: 4px 0 0;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout strong {
+      display: block;
+      font: 600 1.15rem/1.3 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    }
+
+    .counts {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .vote {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 28px 0 0;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 14px 10px;
+      font: 650 0.95rem/1.2 "Segoe UI", system-ui, sans-serif;
+      cursor: pointer;
+      color: var(--ink);
+      background: var(--face);
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    button.over { border-color: #7a2d20; color: #f2c4ba; }
+    button.back { border-color: #245c38; color: #b7e0c4; }
+    button.over[aria-pressed="true"] { opacity: 1; background: #3a1813; }
+    button.back[aria-pressed="true"] { opacity: 1; background: #163222; }
+
+    .status {
+      min-height: 1.4em;
+      margin: 12px 0 0;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.92rem;
+    }
+
+    .status[data-kind="error"] { color: #e07a68; }
+
+    .history {
+      margin: 36px 0 0;
+    }
+
+    .history h2 {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font: 500 0.8rem/1.2 "Segoe UI", system-ui, sans-serif;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .chart {
+      width: 100%;
+      height: 88px;
+      display: block;
+    }
+
+    .axis {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    footer {
+      margin: 28px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>so over / so back</h1>
+    <p class="lede">Today's mood. One vote a day.</p>
+
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 200 128">
+        <defs>
+          <linearGradient id="arc" x1="16" y1="108" x2="184" y2="108" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#c4452d"/>
+            <stop offset="50%" stop-color="#c9a14a"/>
+            <stop offset="100%" stop-color="#3d9b5c"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 108 A84 84 0 0 1 184 108" fill="none" stroke="#2a2622" stroke-width="14" stroke-linecap="round"/>
+        <path d="M16 108 A84 84 0 0 1 184 108" fill="none" stroke="url(#arc)" stroke-width="8" stroke-linecap="round"/>
+        <text x="18" y="124" fill="#c4452d" font-size="8" font-family="Segoe UI, system-ui, sans-serif">it's so over</text>
+        <text x="182" y="124" fill="#3d9b5c" font-size="8" font-family="Segoe UI, system-ui, sans-serif" text-anchor="end">we're so back</text>
+        <g class="needle" id="needle">
+          <polygon points="100,108 97,36 100,28 103,36" fill="#f4ead8"/>
+        </g>
+        <circle cx="100" cy="108" r="5.5" fill="#f4ead8"/>
+        <circle cx="100" cy="108" r="2.5" fill="#12100e"/>
+      </svg>
+    </div>
+
+    <div class="readout">
+      <strong id="headline">…</strong>
+      <p class="counts" id="counts"></p>
+    </div>
+
+    <div class="vote">
+      <button class="over" id="btn-over" type="button" disabled>it's so over</button>
+      <button class="back" id="btn-back" type="button" disabled>we're so back</button>
+    </div>
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <section class="history">
+      <h2>Last 30 days</h2>
+      <svg class="chart" id="chart" viewBox="0 0 300 88" role="img" aria-label="Daily over versus back counts for the last 30 days"></svg>
+      <div class="axis">
+        <span id="axis-start"></span>
+        <span id="axis-end"></span>
+      </div>
+    </section>
+
+    <footer>A day runs midnight to midnight UTC.</footer>
+  </main>
+
+  <script>
+    const needle = document.getElementById("needle");
+    const headline = document.getElementById("headline");
+    const counts = document.getElementById("counts");
+    const status = document.getElementById("status");
+    const chart = document.getElementById("chart");
+    const axisStart = document.getElementById("axis-start");
+    const axisEnd = document.getElementById("axis-end");
+    const buttons = {
+      over: document.getElementById("btn-over"),
+      back: document.getElementById("btn-back"),
+    };
+
+    function storageKey(day) {
+      return "so-back-meter:" + day;
+    }
+
+    function setNeedle(ratio) {
+      const angle = -90 + 180 * ratio;
+      needle.style.transform = "rotate(" + angle + "deg)";
+    }
+
+    function shortDate(day) {
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const parts = day.split("-");
+      return months[Number(parts[1]) - 1] + " " + Number(parts[2]);
+    }
+
+    function renderChart(history) {
+      while (chart.firstChild) chart.removeChild(chart.firstChild);
+      if (!history || !history.length) return;
+      const n = history.length;
+      const max = Math.max(1, ...history.map((d) => d.over + d.back));
+      const pad = 2;
+      const gap = 2;
+      const width = 300;
+      const height = 80;
+      const barW = (width - gap * (n - 1)) / n;
+      history.forEach((d, i) => {
+        const x = i * (barW + gap);
+        const total = d.over + d.back;
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bg.setAttribute("x", x);
+        bg.setAttribute("y", pad);
+        bg.setAttribute("width", Math.max(barW, 0.5));
+        bg.setAttribute("height", height);
+        bg.setAttribute("fill", "#2a2622");
+        g.appendChild(bg);
+        if (total > 0) {
+          const overH = (d.over / max) * height;
+          const backH = (d.back / max) * height;
+          const over = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          over.setAttribute("x", x);
+          over.setAttribute("y", pad + height - overH);
+          over.setAttribute("width", Math.max(barW, 0.5));
+          over.setAttribute("height", overH);
+          over.setAttribute("fill", "#c4452d");
+          const back = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          back.setAttribute("x", x);
+          back.setAttribute("y", pad + height - overH - backH);
+          back.setAttribute("width", Math.max(barW, 0.5));
+          back.setAttribute("height", backH);
+          back.setAttribute("fill", "#3d9b5c");
+          g.appendChild(over);
+          g.appendChild(back);
+        }
+        const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+        title.textContent = shortDate(d.day) + ": " + d.over + " over, " + d.back + " back";
+        g.appendChild(title);
+        chart.appendChild(g);
+      });
+      axisStart.textContent = shortDate(history[0].day);
+      axisEnd.textContent = shortDate(history[n - 1].day);
+    }
+
+    function render(state, message) {
+      const total = state.over + state.back;
+      const ratio = total === 0 ? 0.5 : state.back / total;
+      setNeedle(ratio);
+      if (total === 0) {
+        headline.textContent = "no votes yet";
+        counts.textContent = "";
+      } else {
+        const pct = Math.round(ratio * 100);
+        headline.textContent = pct + "% so back";
+        counts.textContent = state.over + " over · " + state.back + " back";
+      }
+      renderChart(state.history);
+
+      const local = localStorage.getItem(storageKey(state.day));
+      const choice = state.choice || local || null;
+      const locked = Boolean(state.voted || choice);
+      for (const name of ["over", "back"]) {
+        buttons[name].disabled = locked;
+        buttons[name].setAttribute("aria-pressed", choice === name ? "true" : "false");
+      }
+      if (message) {
+        status.textContent = message;
+        status.dataset.kind = "";
+      } else if (locked) {
+        status.textContent = "You're counted. Come back tomorrow.";
+        status.dataset.kind = "";
+      } else {
+        status.textContent = "";
+        status.dataset.kind = "";
+      }
+    }
+
+    function fail(text) {
+      status.textContent = text;
+      status.dataset.kind = "error";
+    }
+
+    async function load() {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (!res.ok) throw new Error("state");
+      return res.json();
+    }
+
+    async function vote(choice) {
+      buttons.over.disabled = true;
+      buttons.back.disabled = true;
+      const res = await fetch("/api/vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice }),
+      });
+      const data = await res.json();
+      if (res.ok || res.status === 409) {
+        if (data.day) localStorage.setItem(storageKey(data.day), data.choice || choice);
+        render(data, res.status === 409 ? "Already voted today." : "You're counted. Come back tomorrow.");
+        return;
+      }
+      throw new Error(data.error || "vote");
+    }
+
+    buttons.over.addEventListener("click", () => {
+      vote("over").catch(() => {
+        buttons.over.disabled = false;
+        buttons.back.disabled = false;
+        fail("Couldn't record the vote.");
+      });
+    });
+    buttons.back.addEventListener("click", () => {
+      vote("back").catch(() => {
+        buttons.over.disabled = false;
+        buttons.back.disabled = false;
+        fail("Couldn't record the vote.");
+      });
+    });
+
+    setNeedle(0.5);
+    load()
+      .then((state) => render(state))
+      .catch(() => fail("Can't reach the meter right now."));
+  </script>
+</body>
+</html>
